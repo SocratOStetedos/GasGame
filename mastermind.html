@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<title>Mastermind – GasGame</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --green:#00ff88;--dark:#020202;--card:#07110d;
+  --border:#0f2a1c;--text:#eafff5;--muted:#4a7a60;
+  --glow:0 0 20px rgba(0,255,136,.3);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Rajdhani',sans-serif;background:#020202;color:var(--text);min-height:100vh;}
+
+nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(2,2,2,.92);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 24px;height:56px;gap:4px;
+}
+.nav-brand{font-family:'Share Tech Mono',monospace;color:var(--green);font-size:1.1rem;text-decoration:none;margin-right:auto;letter-spacing:2px;}
+.nav-brand span{color:#fff;}
+nav a:not(.nav-brand){color:var(--muted);text-decoration:none;font-size:.8rem;font-weight:600;letter-spacing:1px;padding:5px 10px;border:1px solid transparent;border-radius:4px;transition:.2s;text-transform:uppercase;}
+nav a:not(.nav-brand):hover{color:var(--green);border-color:var(--border);}
+.burger{display:none;background:none;border:none;color:var(--green);font-size:1.4rem;cursor:pointer;}
+@media(max-width:700px){
+  .nav-links{display:none;flex-direction:column;position:absolute;top:56px;left:0;right:0;background:rgba(2,2,2,.97);border-bottom:1px solid var(--border);padding:10px;gap:4px;z-index:99;}
+  .nav-links.open{display:flex;}
+  .burger{display:block;margin-left:auto;}
+}
+
+.page-header{text-align:center;padding:30px 20px 16px;}
+.page-header h1{font-family:'Share Tech Mono',monospace;color:var(--green);font-size:1.8rem;letter-spacing:4px;}
+.page-header p{color:var(--muted);font-size:.9rem;margin-top:6px;}
+
+.wrapper{
+  display:flex;justify-content:center;padding:10px 16px 40px;
+  gap:24px;flex-wrap:wrap;align-items:flex-start;
+}
+
+/* ── CONTROLS PANEL ── */
+.panel{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:8px;padding:20px;width:220px;
+  font-size:.9rem;
+}
+.panel h3{font-family:'Share Tech Mono',monospace;color:var(--green);font-size:.75rem;letter-spacing:2px;margin-bottom:14px;text-transform:uppercase;}
+label{color:var(--muted);font-size:.82rem;display:block;margin-bottom:4px;}
+select,input[type=text]{
+  width:100%;background:#000;border:1px solid var(--border);
+  color:var(--text);padding:7px 10px;font-family:'Share Tech Mono',monospace;
+  font-size:.8rem;border-radius:3px;margin-bottom:12px;
+  appearance:none;
+}
+select:focus,input:focus{outline:none;border-color:var(--green);}
+.btn{
+  display:block;width:100%;background:transparent;border:1px solid var(--green);
+  color:var(--green);font-family:'Share Tech Mono',monospace;font-size:.75rem;
+  letter-spacing:1px;padding:9px;cursor:pointer;text-transform:uppercase;
+  transition:.2s;border-radius:3px;margin-bottom:8px;
+}
+.btn:hover{background:var(--green);color:#000;box-shadow:var(--glow);}
+.btn.secondary{border-color:var(--muted);color:var(--muted);}
+.btn.secondary:hover{background:var(--muted);color:#000;box-shadow:none;}
+.score-box{
+  background:#000;border:1px solid var(--border);border-radius:3px;
+  padding:10px;font-family:'Share Tech Mono',monospace;font-size:.75rem;
+  color:var(--muted);margin-top:4px;line-height:1.8;
+}
+.score-box .val{color:var(--green);}
+
+/* ── GAME BOARD ── */
+.board-area{display:flex;flex-direction:column;align-items:center;gap:12px;}
+
+#status-msg{
+  font-family:'Share Tech Mono',monospace;font-size:.85rem;
+  color:var(--green);letter-spacing:1px;text-align:center;
+  min-height:20px;
+}
+
+/* history rows */
+.history{
+  display:flex;flex-direction:column;gap:6px;
+  width:100%;max-width:460px;
+  max-height:400px;overflow-y:auto;
+}
+.row{
+  display:flex;align-items:center;gap:10px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:4px;padding:8px 10px;
+}
+.row-num{
+  font-family:'Share Tech Mono',monospace;font-size:.7rem;
+  color:var(--muted);width:18px;text-align:right;
+}
+.pegs{display:flex;gap:7px;}
+.peg{
+  width:32px;height:32px;border-radius:50%;
+  border:2px solid rgba(0,0,0,.4);
+  cursor:pointer;transition:.15s;
+  position:relative;
+}
+.peg.empty{background:#111;border-color:var(--border);}
+.peg.selected{box-shadow:0 0 0 3px var(--green);}
+
+.feedback{display:flex;flex-wrap:wrap;gap:4px;width:60px;margin-left:auto;}
+.fb-dot{width:13px;height:13px;border-radius:50%;border:1px solid #333;}
+.fb-black{background:#fff;border-color:#fff;}
+.fb-white{background:transparent;border-color:#888;}
+
+/* current guess row */
+.guess-row{
+  display:flex;align-items:center;gap:10px;
+  background:#000;border:1px solid var(--green);
+  border-radius:4px;padding:10px 12px;
+  max-width:460px;width:100%;
+}
+.guess-row .pegs .peg{width:38px;height:38px;cursor:pointer;}
+.guess-row .pegs .peg:hover:not(.locked){
+  transform:scale(1.1);border-color:var(--green);
+}
+.submit-btn{
+  margin-left:auto;background:transparent;border:1px solid var(--green);
+  color:var(--green);font-family:'Share Tech Mono',monospace;
+  font-size:.7rem;padding:8px 14px;cursor:pointer;
+  transition:.2s;white-space:nowrap;
+}
+.submit-btn:hover{background:var(--green);color:#000;}
+.submit-btn:disabled{opacity:.3;cursor:default;}
+
+/* color palette */
+.palette{
+  display:flex;gap:8px;flex-wrap:wrap;
+  justify-content:center;max-width:460px;
+}
+.pal-color{
+  width:36px;height:36px;border-radius:50%;
+  border:3px solid transparent;cursor:pointer;
+  transition:.15s;
+}
+.pal-color:hover{transform:scale(1.15);}
+.pal-color.active{border-color:var(--green);box-shadow:0 0 10px var(--green);}
+
+/* secret setup (2p) */
+.secret-setup{
+  display:none;flex-direction:column;align-items:center;
+  gap:12px;padding:20px;background:var(--card);
+  border:1px solid var(--green);border-radius:8px;
+  max-width:400px;
+}
+.secret-setup p{color:var(--muted);font-size:.85rem;text-align:center;}
+
+.reveal-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.85);z-index:200;
+  justify-content:center;align-items:center;flex-direction:column;gap:20px;
+}
+.reveal-overlay.show{display:flex;}
+.reveal-box{
+  background:var(--card);border:2px solid var(--green);border-radius:8px;
+  padding:30px 40px;text-align:center;
+}
+.reveal-box h2{font-family:'Share Tech Mono',monospace;color:var(--green);margin-bottom:12px;letter-spacing:2px;}
+.reveal-box .secret-pegs{display:flex;gap:10px;justify-content:center;margin-bottom:16px;}
+
+.color-names{display:none;}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="index.html">GAS<span>GAME</span></a>
+  <button class="burger" onclick="document.getElementById('nl').classList.toggle('open')">☰</button>
+  <div class="nav-links" id="nl">
+    <a href="morpion.html">Morpion</a>
+    <a href="mastermind.html" style="color:var(--green)">Mastermind</a>
+    <a href="puissance4.html">Puissance 4</a>
+    <a href="pendu.html">Pendu</a>
+    <a href="echecs_dames.html">Échecs & Dames</a>
+  </div>
+</nav>
+
+<div class="page-header">
+  <h1>MASTERMIND</h1>
+  <p>Déchiffre le code secret de 4 couleurs</p>
+</div>
+
+<div class="wrapper">
+
+  <!-- PANEL -->
+  <div class="panel">
+    <h3>// Config</h3>
+    <label>Mode</label>
+    <select id="modeSelect" onchange="onModeChange()">
+      <option value="bot">Vs Bot</option>
+      <option value="pvp">2 Joueurs</option>
+    </select>
+    <label>Difficulté / Couleurs</label>
+    <select id="diffSelect">
+      <option value="easy">Facile (5 couleurs)</option>
+      <option value="normal" selected>Moyen (6 couleurs)</option>
+      <option value="hard">Difficile (8 couleurs)</option>
+    </select>
+    <button class="btn" onclick="newGame()">Nouvelle partie</button>
+    <button class="btn secondary" onclick="resetScore()">Reset score</button>
+
+    <h3 style="margin-top:16px;">// Score</h3>
+    <div class="score-box">
+      Joueur : <span class="val" id="sWin">0</span><br>
+      Bot/J2 : <span class="val" id="sLose">0</span><br>
+      Nuls : <span class="val" id="sDraw">0</span>
+    </div>
+
+    <div style="margin-top:16px;">
+      <h3>// Légende</h3>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:.7rem;color:var(--muted);line-height:2;">
+        <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;border:1px solid #fff;vertical-align:middle;"></span> Bonne couleur + position<br>
+        <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:transparent;border:1px solid #888;vertical-align:middle;"></span> Bonne couleur, mauvaise place<br>
+        <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#111;border:1px solid #333;vertical-align:middle;"></span> Absent
+      </div>
+    </div>
+  </div>
+
+  <!-- BOARD -->
+  <div class="board-area" id="boardArea">
+    <div id="status-msg">Nouvelle partie lancée !</div>
+
+    <!-- setup secret (2p) -->
+    <div class="secret-setup" id="secretSetup">
+      <p id="setupMsg">Joueur 2 : regarde pas !<br>Joueur 1, choisis ton code secret :</p>
+      <div class="pegs" id="setupPegs"></div>
+      <button class="btn" onclick="confirmSecret()" id="confirmBtn">Confirmer le code</button>
+    </div>
+
+    <div class="history" id="history"></div>
+    <div class="guess-row" id="guessRow" style="display:none;">
+      <div class="pegs" id="guessPegs"></div>
+      <button class="submit-btn" id="submitBtn" onclick="submitGuess()">OK ▶</button>
+    </div>
+    <div class="palette" id="palette"></div>
+  </div>
+</div>
+
+<!-- Overlay résultat -->
+<div class="reveal-overlay" id="revealOverlay">
+  <div class="reveal-box">
+    <h2 id="revealTitle">GAGNÉ !</h2>
+    <p style="color:var(--muted);font-size:.85rem;margin-bottom:12px;">Le code secret était :</p>
+    <div class="secret-pegs" id="revealPegs"></div>
+    <p id="revealSub" style="color:var(--muted);font-size:.8rem;margin-bottom:16px;"></p>
+    <button class="btn" onclick="closeOverlay()">Rejouer</button>
+  </div>
+</div>
+
+<script>
+const COLORS_ALL=[
+  '#e74c3c','#3498db','#f1c40f','#2ecc71','#9b59b6','#e67e22','#1abc9c','#e91e63'
+];
+const COLOR_NAMES=['Rouge','Bleu','Jaune','Vert','Violet','Orange','Turquoise','Rose'];
+
+let secret=[], currentGuess=[], history=[], selectedColor=0;
+let gameOver=false, totalColors=6, maxTries=10;
+let score={w:0,l:0,d:0};
+let mode='bot', pvpPhase=0; // pvpPhase: 0=setup, 1=guessing
+
+function loadScore(){let s=localStorage.getItem('mm_score');if(s)score=JSON.parse(s);}
+function saveScore(){localStorage.setItem('mm_score',JSON.stringify(score));}
+function updateScoreUI(){document.getElementById('sWin').textContent=score.w;document.getElementById('sLose').textContent=score.l;document.getElementById('sDraw').textContent=score.d;}
+function resetScore(){score={w:0,l:0,d:0};saveScore();updateScoreUI();}
+
+function onModeChange(){
+  mode=document.getElementById('modeSelect').value;
+  newGame();
+}
+
+function getDiffColors(){
+  const d=document.getElementById('diffSelect').value;
+  if(d==='easy')return 5;
+  if(d==='hard')return 8;
+  return 6;
+}
+
+function newGame(){
+  mode=document.getElementById('modeSelect').value;
+  totalColors=getDiffColors();
+  history=[];gameOver=false;currentGuess=[null,null,null,null];selectedColor=0;
+
+  document.getElementById('history').innerHTML='';
+  buildPalette();
+
+  if(mode==='bot'){
+    secret=randomCode();
+    pvpPhase=1;
+    document.getElementById('secretSetup').style.display='none';
+    document.getElementById('guessRow').style.display='flex';
+    document.getElementById('palette').style.display='flex';
+    buildGuessRow();
+    setStatus('Devinez le code secret ! ('+maxTries+' essais)');
+  } else {
+    pvpPhase=0;
+    document.getElementById('secretSetup').style.display='flex';
+    document.getElementById('guessRow').style.display='none';
+    document.getElementById('palette').style.display='flex';
+    document.getElementById('setupMsg').textContent='Joueur 2 : regarde pas ! Joueur 1, choisis le code :';
+    buildSetupPegs();
+    setStatus('Joueur 1 : choisis le code secret');
+  }
+}
+
+function randomCode(){
+  const c=[];
+  while(c.length<4)c.push(Math.floor(Math.random()*totalColors));
+  return c;
+}
+
+function buildPalette(){
+  const pal=document.getElementById('palette');
+  pal.innerHTML='';
+  for(let i=0;i<totalColors;i++){
+    const d=document.createElement('div');
+    d.className='pal-color'+(i===selectedColor?' active':'');
+    d.style.background=COLORS_ALL[i];
+    d.onclick=()=>selectColor(i);
+    pal.appendChild(d);
+  }
+}
+
+function selectColor(i){
+  selectedColor=i;
+  document.querySelectorAll('.pal-color').forEach((el,idx)=>el.classList.toggle('active',idx===i));
+  // if a peg slot is highlighted, fill it
+}
+
+function buildGuessRow(){
+  const gp=document.getElementById('guessPegs');
+  gp.innerHTML='';
+  currentGuess=[null,null,null,null];
+  for(let i=0;i<4;i++){
+    const p=document.createElement('div');
+    p.className='peg empty';
+    p.dataset.idx=i;
+    p.onclick=()=>fillPeg(i);
+    gp.appendChild(p);
+  }
+  document.getElementById('submitBtn').disabled=true;
+}
+
+function fillPeg(idx){
+  if(gameOver)return;
+  currentGuess[idx]=selectedColor;
+  const pegs=document.getElementById('guessPegs').querySelectorAll('.peg');
+  pegs[idx].style.background=COLORS_ALL[selectedColor];
+  pegs[idx].classList.remove('empty');
+  pegs[idx].classList.add('selected');
+  setTimeout(()=>pegs[idx].classList.remove('selected'),300);
+  document.getElementById('submitBtn').disabled=currentGuess.some(v=>v===null);
+}
+
+function buildSetupPegs(){
+  const sp=document.getElementById('setupPegs');
+  sp.innerHTML='';
+  currentGuess=[null,null,null,null];
+  for(let i=0;i<4;i++){
+    const p=document.createElement('div');
+    p.className='peg empty';
+    p.dataset.idx=i;
+    p.onclick=()=>fillSetupPeg(i);
+    sp.appendChild(p);
+  }
+  document.getElementById('confirmBtn').disabled=true;
+}
+
+function fillSetupPeg(idx){
+  currentGuess[idx]=selectedColor;
+  const pegs=document.getElementById('setupPegs').querySelectorAll('.peg');
+  pegs[idx].style.background=COLORS_ALL[selectedColor];
+  pegs[idx].classList.remove('empty');
+  document.getElementById('confirmBtn').disabled=currentGuess.some(v=>v===null);
+}
+
+function confirmSecret(){
+  secret=[...currentGuess];
+  pvpPhase=1;
+  document.getElementById('secretSetup').style.display='none';
+  document.getElementById('guessRow').style.display='flex';
+  buildGuessRow();
+  setStatus('Joueur 2 : devinez le code ! ('+maxTries+' essais)');
+}
+
+function submitGuess(){
+  if(gameOver)return;
+  if(currentGuess.some(v=>v===null))return;
+
+  const guess=[...currentGuess];
+  const fb=feedback(guess,secret);
+
+  addHistoryRow(guess,fb,history.length+1);
+  history.push({guess,fb});
+
+  if(fb.black===4){
+    // WIN
+    score.w++;saveScore();updateScoreUI();
+    showOverlay('🎉 BRAVO !','Tu as trouvé en '+(history.length)+' coup'+(history.length>1?'s':'')+'  !');
+    gameOver=true;return;
+  }
+  if(history.length>=maxTries){
+    score.l++;saveScore();updateScoreUI();
+    showOverlay('😵 PERDU','Tu n\'as plus d\'essais.');
+    gameOver=true;return;
+  }
+
+  buildGuessRow();
+  setStatus('Essai '+(history.length+1)+'/'+maxTries+' — Continue !');
+}
+
+function feedback(guess,sec){
+  let black=0,white=0;
+  const gu=[...guess],se=[...sec];
+  // black
+  for(let i=0;i<4;i++){if(gu[i]===se[i]){black++;gu[i]=se[i]=-1;}}
+  // white
+  for(let i=0;i<4;i++){
+    if(gu[i]===-1)continue;
+    const j=se.indexOf(gu[i]);
+    if(j!==-1){white++;se[j]=-1;}
+  }
+  return{black,white};
+}
+
+function addHistoryRow(guess,fb,num){
+  const hist=document.getElementById('history');
+  const row=document.createElement('div');row.className='row';
+  const numEl=document.createElement('div');numEl.className='row-num';numEl.textContent=num;
+  const pegs=document.createElement('div');pegs.className='pegs';
+  guess.forEach(c=>{
+    const p=document.createElement('div');p.className='peg';
+    p.style.background=COLORS_ALL[c];pegs.appendChild(p);
+  });
+  const fbEl=document.createElement('div');fbEl.className='feedback';
+  for(let i=0;i<fb.black;i++){const d=document.createElement('div');d.className='fb-dot fb-black';fbEl.appendChild(d);}
+  for(let i=0;i<fb.white;i++){const d=document.createElement('div');d.className='fb-dot fb-white';fbEl.appendChild(d);}
+  const rem=4-fb.black-fb.white;
+  for(let i=0;i<rem;i++){const d=document.createElement('div');d.className='fb-dot';fbEl.appendChild(d);}
+
+  row.appendChild(numEl);row.appendChild(pegs);row.appendChild(fbEl);
+  hist.appendChild(row);
+  hist.scrollTop=hist.scrollHeight;
+}
+
+function showOverlay(title,sub){
+  document.getElementById('revealTitle').textContent=title;
+  document.getElementById('revealSub').textContent=sub;
+  const rp=document.getElementById('revealPegs');rp.innerHTML='';
+  secret.forEach(c=>{
+    const p=document.createElement('div');
+    p.className='peg';p.style.background=COLORS_ALL[c];
+    p.style.width='40px';p.style.height='40px';
+    rp.appendChild(p);
+  });
+  document.getElementById('revealOverlay').classList.add('show');
+}
+
+function closeOverlay(){
+  document.getElementById('revealOverlay').classList.remove('show');
+  newGame();
+}
+
+function setStatus(msg){document.getElementById('status-msg').textContent=msg;}
+
+loadScore();updateScoreUI();newGame();
+</script>
+</body>
+</html>
